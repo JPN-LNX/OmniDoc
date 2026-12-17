@@ -1,26 +1,35 @@
 // Détection du format d'un document : signature binaire d'abord, puis extension et type MIME.
 
 const TEXT_EXT = new Set([
-  "txt", "text", "md", "markdown", "csv", "tsv", "json", "xml", "log",
+  "txt", "text", "csv", "tsv", "json", "xml", "log",
   "ini", "cfg", "conf", "yaml", "yml", "srt", "vtt",
 ]);
 
 // Formats affichés en police à chasse fixe (données, journaux).
 const MONO_EXT = new Set(["csv", "tsv", "json", "xml", "log", "ini", "cfg", "conf", "yaml", "yml"]);
 
+// Traitements de texte et pages lus depuis le lot 2.
+const DOCUMENTS = {
+  docx: { kind: "docx", label: "Word (.docx)" },
+  docm: { kind: "docx", label: "Word (.docm)" },
+  dotx: { kind: "docx", label: "Modèle Word (.dotx)" },
+  odt: { kind: "odt", label: "LibreOffice Writer (.odt)" },
+  ott: { kind: "odt", label: "Modèle LibreOffice (.ott)" },
+  doc: { kind: "doc", label: "Word 97-2003 (.doc)" },
+  rtf: { kind: "rtf", label: "RTF (.rtf)" },
+  html: { kind: "html", label: "page web (.html)" },
+  htm: { kind: "html", label: "page web (.htm)" },
+  md: { kind: "markdown", label: "Markdown (.md)" },
+  markdown: { kind: "markdown", label: "Markdown (.md)" },
+};
+
 // Formats prévus dans les prochains lots.
 const LATER = {
-  docx: "Word (.docx)",
-  doc: "Word (.doc)",
-  odt: "LibreOffice Writer (.odt)",
-  rtf: "RTF (.rtf)",
   xlsx: "Excel (.xlsx)",
   xls: "Excel (.xls)",
   ods: "LibreOffice Calc (.ods)",
   pptx: "PowerPoint (.pptx)",
   odp: "LibreOffice Impress (.odp)",
-  html: "page web (.html)",
-  htm: "page web (.htm)",
 };
 
 const MIME_EXT = {
@@ -85,7 +94,8 @@ export function decodeText(bytes) {
 
 /**
  * Renvoie { kind, ext, label, … } avec kind parmi :
- * "pdf", "text", "later" (prévu plus tard), "unknown", "empty".
+ * "pdf", "text", "docx", "odt", "doc", "rtf", "html", "markdown",
+ * "later" (prévu plus tard), "unknown", "empty".
  */
 export function detectFormat(bytes, name, mime) {
   const ext = extensionOf(name) || MIME_EXT[(mime || "").split(";")[0].trim()] || "";
@@ -98,11 +108,12 @@ export function detectFormat(bytes, name, mime) {
 
   // Conteneur ZIP : formats Office modernes et OpenDocument.
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) {
+    if (DOCUMENTS[ext]?.kind === "docx" || DOCUMENTS[ext]?.kind === "odt") return { ...DOCUMENTS[ext], ext };
     if (LATER[ext]) return { kind: "later", ext, label: LATER[ext] };
-    if (containsAscii(bytes, "word/", 4096)) return { kind: "later", ext: "docx", label: LATER.docx };
+    if (containsAscii(bytes, "opendocument.text", 4096)) return { ...DOCUMENTS.odt, ext: "odt" };
+    if (containsAscii(bytes, "word/", 4096)) return { ...DOCUMENTS.docx, ext: "docx" };
     if (containsAscii(bytes, "xl/", 4096)) return { kind: "later", ext: "xlsx", label: LATER.xlsx };
     if (containsAscii(bytes, "ppt/", 4096)) return { kind: "later", ext: "pptx", label: LATER.pptx };
-    if (containsAscii(bytes, "opendocument.text", 4096)) return { kind: "later", ext: "odt", label: LATER.odt };
     if (containsAscii(bytes, "opendocument.spreadsheet", 4096)) return { kind: "later", ext: "ods", label: LATER.ods };
     if (containsAscii(bytes, "opendocument.presentation", 4096)) return { kind: "later", ext: "odp", label: LATER.odp };
     return { kind: "unknown", ext, label: "archive ZIP" };
@@ -111,17 +122,20 @@ export function detectFormat(bytes, name, mime) {
   // Ancien format binaire Microsoft Office (.doc, .xls, .ppt).
   if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
     if (LATER[ext]) return { kind: "later", ext, label: LATER[ext] };
-    return { kind: "unknown", ext, label: "ancien fichier Office" };
+    if (ext === "ppt") return { kind: "unknown", ext, label: "PowerPoint 97-2003 (.ppt)" };
+    // .doc, ou fichier sans extension : le lecteur vérifie qu'il s'agit bien de Word.
+    return { ...DOCUMENTS.doc, ext: "doc" };
   }
 
-  if (containsAscii(bytes, "{\\rtf", 16)) return { kind: "later", ext: "rtf", label: LATER.rtf };
+  if (containsAscii(bytes, "{\\rtf", 16)) return { ...DOCUMENTS.rtf, ext: "rtf" };
 
   const text = decodeText(bytes);
   if (text !== null) {
     const head = text.slice(0, 600).trimStart().toLowerCase();
     if (ext === "html" || ext === "htm" || head.startsWith("<!doctype html") || head.startsWith("<html")) {
-      return { kind: "later", ext: ext || "html", label: LATER.html };
+      return { ...DOCUMENTS.html, ext: ext || "html", text };
     }
+    if (ext === "md" || ext === "markdown") return { ...DOCUMENTS.markdown, ext, text };
     const looksJson = !ext && (head.startsWith("{") || head.startsWith("["));
     return {
       kind: "text",

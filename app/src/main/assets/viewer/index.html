@@ -29,9 +29,9 @@
       </button>
       <section class="formats">
         <h2>Formats lus aujourd'hui</h2>
-        <p>PDF · Texte (.txt, .md, .csv, .json, .xml, .log)</p>
+        <p>PDF · Word (.docx, .doc) · LibreOffice Writer (.odt) · RTF · Markdown · pages web (.html) · Texte (.txt, .csv, .json, .xml, .log)</p>
         <h2>Bientôt</h2>
-        <p>Word (.docx, .doc) · LibreOffice (.odt, .ods, .odp) · Excel (.xlsx, .xls) · PowerPoint (.pptx) · RTF · HTML</p>
+        <p>Excel (.xlsx, .xls) · LibreOffice Calc et Impress (.ods, .odp) · PowerPoint (.pptx)</p>
       </section>
       <p class="hint">Astuce : depuis un mail ou WhatsApp, touchez le fichier puis choisissez OmniDoc dans « Ouvrir avec ».</p>
     </div>
@@ -77,6 +77,9 @@
       </div>
       <div id="textContainer" class="text-container" hidden>
         <pre id="textContent"></pre>
+      </div>
+      <div id="docContainer" class="doc-container" hidden>
+        <div id="docHost" class="paper"></div>
       </div>
       <div id="loading" class="loading" hidden>
         <div class="spinner"></div>

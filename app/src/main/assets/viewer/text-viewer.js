@@ -1,11 +1,9 @@
 // Lecteur de fichiers texte : affichage, recherche, zoom par pincement.
 
+import { findAll } from "./search.js";
+
 const MAX_CHARS = 3_000_000; // au-delà, on n'affiche que le début (mémoire)
 const MAX_MATCHES = 10_000;
-
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 export function openText(format, ui) {
   const container = document.getElementById("textContainer");
@@ -86,18 +84,15 @@ export function openText(format, ui) {
         ui.setSearchCount(0, 0, true);
         return;
       }
-      const regex = new RegExp(escapeRegExp(query), "giu");
       const parts = [];
       let last = 0;
-      let match;
-      while ((match = regex.exec(text)) && marks.length < MAX_MATCHES) {
-        if (match[0].length === 0) { regex.lastIndex++; continue; }
-        parts.push(document.createTextNode(text.slice(last, match.index)));
+      for (const index of findAll(text, query, MAX_MATCHES)) {
+        parts.push(document.createTextNode(text.slice(last, index)));
         const mark = document.createElement("mark");
-        mark.textContent = match[0];
+        mark.textContent = text.slice(index, index + query.length);
         parts.push(mark);
         marks.push(mark);
-        last = match.index + match[0].length;
+        last = index + query.length;
       }
       parts.push(document.createTextNode(text.slice(last)));
       render(parts);

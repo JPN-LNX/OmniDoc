@@ -3,6 +3,18 @@
 import { detectFormat } from "./formats.js";
 import { openText } from "./text-viewer.js";
 import { openPdf, PasswordCancelled } from "./pdf-viewer.js";
+import { openHtml } from "./html-viewer.js";
+
+// Convertisseurs chargés à la demande, pour garder une ouverture rapide.
+const converters = {
+  docx: () => import("./converters/docx.js"),
+  odt: () => import("./converters/odt.js"),
+  doc: () => import("./converters/doc.js"),
+  rtf: () => import("./converters/rtf.js"),
+  markup: () => import("./converters/markup.js"),
+};
+
+const PREVIEW_NOTICE = "Aperçu : le texte est complet, la mise en page peut différer de l'original.";
 
 const android = window.OmniDocAndroid ?? null;
 const $ = (id) => document.getElementById(id);
@@ -47,7 +59,7 @@ function openFilePicker() {
 // ---------- Ouverture d'un document ----------
 
 function resetStage() {
-  for (const id of ["pdfContainer", "textContainer", "message", "loading", "pdfBar", "searchbar", "menu"]) {
+  for (const id of ["pdfContainer", "textContainer", "docContainer", "message", "loading", "pdfBar", "searchbar", "menu"]) {
     $(id).hidden = true;
   }
   $("searchButton").hidden = false;
@@ -95,6 +107,54 @@ async function openDocument({ name, mime, size, load }) {
       case "text":
         viewer = openText(format, ui);
         break;
+      case "docx": {
+        const { docxToHtml } = await converters.docx();
+        viewer = openHtml(await docxToHtml(bytes), ui, { notice: PREVIEW_NOTICE });
+        break;
+      }
+      case "odt": {
+        const { odtToHtml } = await converters.odt();
+        viewer = openHtml(await odtToHtml(bytes), ui, { notice: PREVIEW_NOTICE });
+        break;
+      }
+      case "doc": {
+        const { docToHtml, DocError } = await converters.doc();
+        try {
+          viewer = openHtml(docToHtml(bytes), ui, {
+            notice: "Ancien format Word (.doc) : texte seul, sans mise en forme ni images.",
+          });
+        } catch (error) {
+          if (!(error instanceof DocError)) throw error;
+          const reasons = {
+            "too-old": ["Version de Word trop ancienne", "Ce fichier vient de Word 95 ou plus ancien, qu'OmniDoc ne sait pas lire."],
+            encrypted: ["Document Word protégé", "Ce fichier est protégé par un mot de passe."],
+            "not-word": ["Format non reconnu", "Ce fichier Office ancien n'est pas un document Word (peut-être Excel ou PowerPoint)."],
+          };
+          const [title, text] = reasons[error.code];
+          showMessage(title, `${text} Vous pouvez l'ouvrir avec une autre app.`);
+          return;
+        }
+        break;
+      }
+      case "rtf": {
+        const { rtfToHtml } = await converters.rtf();
+        viewer = openHtml(rtfToHtml(bytes), ui, { notice: PREVIEW_NOTICE });
+        break;
+      }
+      case "markdown": {
+        const { markdownToHtml } = await converters.markup();
+        viewer = openHtml(markdownToHtml(format.text), ui);
+        break;
+      }
+      case "html": {
+        const { htmlPage } = await converters.markup();
+        const page = htmlPage(format.text);
+        viewer = openHtml(page.html, ui, {
+          css: page.css,
+          notice: "Page web affichée sans scripts ni contenus externes.",
+        });
+        break;
+      }
       case "later":
         showMessage(
           "Bientôt dans OmniDoc",

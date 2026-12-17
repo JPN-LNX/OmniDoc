@@ -10,15 +10,19 @@ Application Android personnelle pour lire (et bientôt modifier) tous les docume
 
 Chaque envoi de code sur `main` compile un nouvel APK automatiquement (onglet **Actions**).
 
-## Ce que fait la version actuelle (lot 1)
+## Ce que fait la version actuelle (lots 1 et 2)
 
 - Ouvrir un fichier depuis l'app, ou depuis un mail, WhatsApp ou le gestionnaire de fichiers (« Ouvrir avec » et « Partager »).
 - PDF : rendu fidèle, zoom par pincement et boutons, aller à une page, formulaires affichés, PDF protégés par mot de passe.
-- Texte : .txt, .md, .csv, .json (mis en forme), .xml, .log.
-- Recherche dans le document, avec résultats surlignés.
+- Word .docx et LibreOffice Writer .odt : titres, listes, tableaux, gras/italique/souligné, couleurs (.odt), images, notes de bas de page (aperçu : la mise en page peut différer).
+- Word 97-2003 .doc : texte et tableaux simples, sans mise en forme.
+- RTF : texte, gras, italique, souligné, alignement, puces.
+- Markdown (.md) mis en forme ; pages web (.html) affichées sans scripts ni contenus externes.
+- Texte : .txt, .csv, .json (mis en forme), .xml, .log.
+- Recherche dans le document, insensible aux majuscules et aux accents, avec résultats surlignés ; zoom par pincement.
 - Détection du format par le contenu du fichier ; message clair pour les formats pas encore gérés, avec « Ouvrir avec une autre app ».
 
-Prochains lots : Word et LibreOffice Writer, tableurs, présentations, puis l'édition (texte, cellules, annotations et formulaires PDF) et l'export en PDF.
+Prochains lots : tableurs (.xlsx, .xls, .ods, .csv en grille), présentations (.pptx, .odp), puis l'édition (texte, cellules, annotations et formulaires PDF) et l'export en PDF.
 
 ## Signature personnelle (recommandé)
 
@@ -38,5 +42,7 @@ Sans configuration, l'APK est signé avec une clé de secours conservée en cach
   - `formats.js` : détection du format.
   - `pdf-viewer.js` : lecteur PDF fondé sur [PDF.js](https://github.com/mozilla/pdf.js) 4.10.38 (licence Apache 2.0, dans `vendor/pdfjs`).
   - `text-viewer.js` : lecteur de texte.
+  - `html-viewer.js` : affichage des documents convertis en HTML, nettoyés par [DOMPurify](https://github.com/cure53/DOMPurify) (Apache 2.0 / MPL 2.0) et isolés dans un shadow DOM.
+  - `converters/` : `docx.js` ([Mammoth.js](https://github.com/mwilliamson/mammoth.js), BSD-2), `odt.js` (avec [JSZip](https://github.com/Stuk/jszip), MIT), `doc.js` + `cfb.js` (lecture maison du format binaire Word), `rtf.js`, `markup.js` ([marked](https://github.com/markedjs/marked), MIT).
 
 Compiler en local : Android Studio, ou `./gradlew assembleRelease` (JDK 17 et SDK Android requis).
