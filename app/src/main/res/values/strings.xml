@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OmniDoc</string>
+    <string name="open_with">Ouvrir avec…</string>
+    <string name="no_app">Aucune autre application ne peut ouvrir ce fichier.</string>
+    <string name="read_error">Impossible de lire ce fichier.</string>
+</resources>

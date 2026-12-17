@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feuille de document au coin plié, marquée d'un « O » : OmniDoc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Feuille -->
+    <path
+        android:fillColor="@color/icon_paper"
+        android:pathData="M38,30 H62 L72,40 V76 A2,2 0 0 1 70,78 H38 A2,2 0 0 1 36,76 V32 A2,2 0 0 1 38,30 Z" />
+    <!-- Coin plié -->
+    <path
+        android:fillColor="#C9D6EA"
+        android:pathData="M62,30 V38 A2,2 0 0 0 64,40 H72 Z" />
+    <!-- Anneau « O » -->
+    <path
+        android:fillColor="@color/icon_accent"
+        android:pathData="M54,46 A11,11 0 1 1 53.99,46 Z M54,51 A6,6 0 1 0 54.01,51 Z" />
+    <!-- Lignes de texte -->
+    <path
+        android:fillColor="#C9D6EA"
+        android:pathData="M42,71 H66 V73 H42 Z" />
+</vector>

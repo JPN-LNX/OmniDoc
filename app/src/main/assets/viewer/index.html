@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>OmniDoc</title>
+  <link rel="stylesheet" href="vendor/pdfjs/web/pdf_viewer.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Accueil -->
+  <main id="home" hidden>
+    <div class="home-card">
+      <svg class="logo" viewBox="0 0 108 108" aria-hidden="true">
+        <rect width="108" height="108" rx="24" fill="#1F4E8C"/>
+        <path d="M38 30H62L72 40V76A2 2 0 0 1 70 78H38A2 2 0 0 1 36 76V32A2 2 0 0 1 38 30Z" fill="#fff"/>
+        <path d="M62 30V38A2 2 0 0 0 64 40H72Z" fill="#C9D6EA"/>
+        <circle cx="54" cy="57" r="8.5" fill="none" stroke="#F2A93B" stroke-width="5"/>
+        <rect x="42" y="71" width="24" height="2" fill="#C9D6EA"/>
+      </svg>
+      <h1>OmniDoc</h1>
+      <p class="tagline">Vos documents, sur votre téléphone, sans connexion.</p>
+      <button id="openButton" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+        Ouvrir un fichier
+      </button>
+      <section class="formats">
+        <h2>Formats lus aujourd'hui</h2>
+        <p>PDF · Texte (.txt, .md, .csv, .json, .xml, .log)</p>
+        <h2>Bientôt</h2>
+        <p>Word (.docx, .doc) · LibreOffice (.odt, .ods, .odp) · Excel (.xlsx, .xls) · PowerPoint (.pptx) · RTF · HTML</p>
+      </section>
+      <p class="hint">Astuce : depuis un mail ou WhatsApp, touchez le fichier puis choisissez OmniDoc dans « Ouvrir avec ».</p>
+    </div>
+  </main>
+
+  <!-- Lecteur -->
+  <div id="reader" hidden>
+    <header class="toolbar" id="toolbar">
+      <button class="icon" id="backButton" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+      <div class="title" id="docTitle"></div>
+      <button class="icon" id="searchButton" aria-label="Rechercher dans le document">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      </button>
+      <button class="icon" id="menuButton" aria-label="Plus d'options" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+      </button>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button role="menuitem" id="menuOpen">Ouvrir un autre fichier</button>
+        <button role="menuitem" id="menuOpenWith">Ouvrir avec une autre app</button>
+        <button role="menuitem" id="menuInfo">Infos du fichier</button>
+      </div>
+    </header>
+
+    <div class="searchbar" id="searchbar" hidden>
+      <input id="searchInput" type="search" placeholder="Rechercher…" autocomplete="off" enterkeyhint="search">
+      <span class="count" id="searchCount" aria-live="polite"></span>
+      <button class="icon" id="searchPrev" aria-label="Résultat précédent">
+        <svg viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+      </button>
+      <button class="icon" id="searchNext" aria-label="Résultat suivant">
+        <svg viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+      </button>
+      <button class="icon" id="searchClose" aria-label="Fermer la recherche">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div class="stage" id="stage">
+      <div id="pdfContainer" class="pdf-container" hidden>
+        <div id="pdfViewer" class="pdfViewer"></div>
+      </div>
+      <div id="textContainer" class="text-container" hidden>
+        <pre id="textContent"></pre>
+      </div>
+      <div id="loading" class="loading" hidden>
+        <div class="spinner"></div>
+        <p>Ouverture…</p>
+      </div>
+      <div id="message" class="message" hidden>
+        <h2 id="messageTitle"></h2>
+        <p id="messageText"></p>
+        <button class="primary" id="messageOpenWith">Ouvrir avec une autre app</button>
+        <button class="secondary" id="messageOpen">Ouvrir un autre fichier</button>
+      </div>
+    </div>
+
+    <footer class="bottombar" id="pdfBar" hidden>
+      <button class="icon" id="zoomOut" aria-label="Dézoomer">
+        <svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+      </button>
+      <button class="pages" id="pageIndicator" aria-label="Aller à la page">– / –</button>
+      <button class="icon" id="zoomIn" aria-label="Zoomer">
+        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      </button>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
